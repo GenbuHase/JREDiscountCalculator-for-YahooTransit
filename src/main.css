@@ -1,3 +1,12 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+.jre-ticket-discount, .jre-express-discount {
+    color: #ffffff;
+    background-color: #009900 !important;
+}
+
+.jre-ticket-discount {
+    margin-right: 5rem;
+}
+
+.jre-express-discount {
+    margin-right: 7.5rem;
+}

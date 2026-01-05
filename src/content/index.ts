@@ -1,14 +1,13 @@
-import { createApp } from 'vue';
 import { isJRLine } from '../logic/lineChecker';
 import { calculateDiscountFare } from '../logic/fareCalculator';
 
 import '../main.css'; // Tailwind CSS
-import DiscountTag from '../components/DiscountTag.vue';
 
 const ROUTE_SELECTOR = '.routeDetail';
 const TRANSPORT_SELECTOR = '.transport';
-const FARE_SELECTOR = '.fare';
+const FARE_SELECTOR = '.fareSection .fare';
 const PROCESSED_CLASS = 'jre-discount-processed';
+const TAG_SELECTOR = '.jre-discount-tag';
 
 /**
  * Parses the fare text to a number.
@@ -22,9 +21,42 @@ const parsePrice = (text: string): number | null => {
   return parseInt(match[1].replace(/,/g, ''), 10);
 };
 
+const getFareType = (fareElement: Element): 'ticket' | 'express' => {
+  const section = fareElement.closest('.fareSection');
+
+  if (section && section.classList.contains('express')) {
+    return 'express';
+  }
+
+  return 'ticket'; // Default to ticket (base fare)
+};
+
+
+// Format price function
+const formatPrice = (price: number): string => {
+  return new Intl.NumberFormat('ja-JP', { style: 'currency', currency: 'JPY' }).format(price);
+};
+
+// Create Discount Badge Element
+const createDiscountBadge = (type: 'ticket' | 'express', price: number): HTMLElement => {
+  const span = document.createElement('span');
+  span.textContent = formatPrice(price);
+
+  if (type === 'ticket') {
+    span.classList.add('jre-ticket-discount');
+  } else {
+    span.classList.add('jre-express-discount'); 
+  }
+
+  return span;
+};
+
 const processRoute = (routeElement: Element) => {
-  if (routeElement.classList.contains(PROCESSED_CLASS)) return;
-  routeElement.classList.add(PROCESSED_CLASS);
+  if (routeElement.classList.contains(PROCESSED_CLASS)) {
+    return;
+  } else {
+    routeElement.classList.add(PROCESSED_CLASS);
+  }
 
   // Check if it's a JR line
   const transportElements = routeElement.querySelectorAll(TRANSPORT_SELECTOR);
@@ -37,23 +69,25 @@ const processRoute = (routeElement: Element) => {
 
   if (!isTargetLine) return;
 
-  // Find fare element
-  const fareElement = routeElement.querySelector(FARE_SELECTOR);
-  if (!fareElement || !fareElement.textContent) return;
+  // Find all fare elements (Base fare and Express ticket)
+  const fareElements = routeElement.querySelectorAll(FARE_SELECTOR);
+  
+  fareElements.forEach((fareElement) => {
+    if (!fareElement.textContent) return;
 
-  const price = parsePrice(fareElement.textContent);
-  if (price === null) return;
+    // Check if tag already exists in this fare element to prevent duplication
+    if (fareElement.querySelector(TAG_SELECTOR)) return;
 
-  const discountPrice = calculateDiscountFare(price);
+    const price = parsePrice(fareElement.textContent);
+    if (price === null) return;
 
-  // Create mount point
-  const mountPoint = document.createElement('span');
-  // Insert after the fare element
-  fareElement.after(mountPoint);
+    const discountPrice = calculateDiscountFare(price);
+    const fareType = getFareType(fareElement);
 
-  // Mount Vue component
-  const app = createApp(DiscountTag, { price: discountPrice });
-  app.mount(mountPoint);
+    // Create and append badge directly
+    const badge = createDiscountBadge(fareType, discountPrice);
+    fareElement.appendChild(badge);
+  });
 };
 
 const scanRoutes = () => {

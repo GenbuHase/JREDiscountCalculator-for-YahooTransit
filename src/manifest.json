@@ -2,12 +2,16 @@
   "manifest_version": 3,
 
   "name": "JRE Discount Calculator for Yahoo! Transit",
-  "version": "1.0.0.1",
+  "version": "1.0.0.2",
   "description": "Yahoo!乗換案内にJR東日本の株主優待割引適用後の運賃を自動表示するChrome拡張機能",
 
   "content_scripts": [
     {
-      "matches": ["https://transit.yahoo.co.jp/*"],
+      "matches": [
+        "https://transit.yahoo.co.jp/search/result?*",
+        "https://mypage-transit.yahoo.co.jp/setting/routememo/detail?*"
+      ],
+
       "js": ["src/content/index.ts"]
     }
   ]
